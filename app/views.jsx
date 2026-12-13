@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Activity, ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, ChartNoAxesCombined, ChevronLeft, ChevronRight, Clock3, Compass, Copy, Crosshair, ExternalLink, Flame, Gamepad2, Globe2, Layers3, Radio, Search, Users } from 'lucide-react';
+import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Bookmark, ChartNoAxesCombined, ChevronLeft, ChevronRight, Clock3, Copy, Crosshair, ExternalLink, Flame, Gamepad2, Layers3, Search, Users } from 'lucide-react';
 import { BackLink, Dot, More, Movement } from './shell';
 import { Art, Change, Chart, compact, ErrorState, INTERVALS, ISLAND_METRICS, Loading, number, Save, Segments, Table, useData, useWatchlist, utc } from './components';
 
@@ -53,8 +53,8 @@ export function Overview({ initial }) {
   return <>
     <Header marker="FORTNITE CREATIVE" title="Ecosystem overview" description="Track player activity, discover islands and see what’s moving up the ranks."><Status data={data} {...feed}/></Header>
     <div className="stats-grid">
-      <Stat icon={Users} color="green" name="Peak in-client" value={compact(last(clients))} note="Across Fortnite · last complete day"><Change current={last(clients)} previous={previous(clients)}/></Stat>
-      <Stat icon={Gamepad2} color="purple" name="Peak in-match" value={compact(last(matches))} note="Across Fortnite · last complete day"><Change current={last(matches)} previous={previous(matches)}/></Stat>
+      <Stat icon={Users} color="green" name="Peak in-client" value={compact(last(clients))} note="Last complete UTC day"><Change current={last(clients)} previous={previous(clients)}/></Stat>
+      <Stat icon={Gamepad2} color="purple" name="Peak in-match" value={compact(last(matches))} note="Last complete UTC day"><Change current={last(matches)} previous={previous(matches)}/></Stat>
       <Stat icon={Layers3} color="blue" name="Genres tracked" value={number(data.genres.length)} note="Official Epic genre leaderboards"/>
       <Stat icon={Flame} color="orange" name="Biggest climber" value={topMove ? '+' + topMove.delta : '—'} note={topMove?.title || '24-hour genre rank change'}/>
     </div>

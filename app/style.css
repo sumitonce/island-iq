@@ -244,7 +244,7 @@ select { max-width: 100%; }
   .panel-title h2 { font-size: 18px; }
   .panel-title p { font-size: 10px; }
   .plot svg { height: 168px; }
-  .plot text { font-size: 14px; }
+  .plot text { font-size: 10px; }
   .island-cell strong, .island-cell small { max-width: 180px; }
   th, td { padding-left: 8px; padding-right: 8px; }
   .genre-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }

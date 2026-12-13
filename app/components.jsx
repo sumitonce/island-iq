@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Activity, ArrowDownRight, ArrowUpRight, Bookmark, ChevronRight, Image, Info, LoaderCircle } from 'lucide-react';
 import { Movement } from './shell';
 
@@ -109,10 +109,26 @@ export function Spark({ points, positive = true }) {
 export function Chart({ series, interval = 'day', reverse = false, format = compact, grid = 5, showTime = false }) {
   const id = useId();
   const [hover, setHover] = useState(null);
+  const svg = useRef(null);
+  const [size, setSize] = useState({ width: 760, height: 223 });
   const timestamps = [...new Set(series.flatMap(line => (line.values || []).map(point => point.timestamp)))].sort();
   const values = series.flatMap(line => (line.values || []).map(point => point.value)).filter(Number.isFinite);
-  if (!timestamps.length || !values.length) return <div className="chart-empty"><Activity size={22}/><span>No reported values in this range</span></div>;
-  const W = 760, H = 223, left = 54, top = 15, right = W - 18, floor = H - 30;
+  const hasValues = timestamps.length > 0 && values.length > 0;
+  useEffect(() => {
+    if (!hasValues || !svg.current) return;
+    const element = svg.current;
+    function measure() {
+      const { width, height } = element.getBoundingClientRect();
+      if (width > 120 && height > 100) setSize({ width, height });
+    }
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [hasValues]);
+  if (!hasValues) return <div className="chart-empty"><Activity size={22}/><span>No reported values in this range</span></div>;
+  const { width: W, height: H } = size;
+  const left = W < 500 ? 42 : 54, top = 15, right = W - 12, floor = H - 27;
   const min = Math.min(...values), max = Math.max(...values);
   const unit = 10 ** Math.floor(Math.log10(Math.max((max - min) / 3, max * .05, .00001)));
   const step = Math.max(unit, Math.ceil((max - min || max || 1) / (grid - 1) / unit) * unit);
@@ -127,7 +143,7 @@ export function Chart({ series, interval = 'day', reverse = false, format = comp
   const active = hover != null && hover < timestamps.length ? hover : null;
   const ticks = Array.from({ length: grid }, (_, i) => reverse ? low + (high - low) * i / (grid - 1) : high - (high - low) * i / (grid - 1));
   const tickLabels = new Set();
-  const count = Math.min(7, timestamps.length);
+  const count = Math.min(W < 500 ? 5 : 7, timestamps.length);
   for (let i = 0; i < count; i++) tickLabels.add(Math.round(i * (timestamps.length - 1) / Math.max(1, count - 1)));
   const timeLabel = value => interval === 'day' ? utc(value) : new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(value));
   function pointer(event) {
@@ -136,7 +152,7 @@ export function Chart({ series, interval = 'day', reverse = false, format = comp
     setHover(Math.max(0, Math.min(timestamps.length - 1, Math.round((position - left) / (right - left) * (timestamps.length - 1)))));
   }
   return <div className="plot">
-    <svg viewBox={'0 0 '+W+' '+H} preserveAspectRatio="none" aria-label={series.map(line => line.name).join(', ') + ' over time'} role="img" onPointerMove={pointer} onPointerLeave={() => setHover(null)}>
+    <svg ref={svg} viewBox={'0 0 '+W+' '+H} preserveAspectRatio="none" aria-label={series.map(line => line.name).join(', ') + ' over time'} role="img" onPointerMove={pointer} onPointerLeave={() => setHover(null)}>
       <defs>{plotted.map((line, index) => <linearGradient key={line.name} id={id + '-' + index} x1="0" x2="0" y1="0" y2="1"><stop stopColor={line.color} stopOpacity=".21"/><stop offset="100%" stopColor={line.color} stopOpacity=".015"/></linearGradient>)}</defs>
       {ticks.map((tick, index) => {
         const y = top + (floor - top) * index / (grid - 1);
