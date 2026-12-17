@@ -14,7 +14,8 @@ concurrency:
 
 jobs:
   collect:
-    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || vars.IQ_LISTING_RUNNER != ''
+    runs-on: ${{ vars.IQ_LISTING_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683

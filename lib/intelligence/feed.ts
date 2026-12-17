@@ -65,11 +65,12 @@ export async function readLive(mode = 'market', cursor?: string, size = ['releas
       roguelike: ['roguelike', 'adventure-rpg']
     };
     const lookingForLaunches = mode === 'rising' && !cursor;
-    const priorityGenres = mode === 'market' || lookingForLaunches ? allGenres : allGenres.filter(genre => researchGenres[mode]?.includes(genre.slug));
-    const [ranked, mirrored] = await Promise.all([
-      topIslands(priorityGenres, lookingForLaunches ? 4 : mode === 'market' ? 2 : 12),
-      lookingForLaunches || mode === 'releases' && !cursor ? listingFeed() : Promise.resolve([])
-    ]);
+    const mirrored = lookingForLaunches || mode === 'releases' && !cursor ? await listingFeed() : [];
+    const feedHasRankedLaunches = lookingForLaunches && mirrored.some(row => row.item?.genre &&
+      Date.parse(row.listing?.publishedAt || '') >= Date.now() - 7 * DAY);
+    const priorityGenres = mode === 'market' || lookingForLaunches && !feedHasRankedLaunches
+      ? allGenres : allGenres.filter(genre => researchGenres[mode]?.includes(genre.slug));
+    const ranked = await topIslands(priorityGenres, lookingForLaunches ? 4 : mode === 'market' ? 2 : 12);
     const knownLaunches = (mirrored as { item: Island; listing: Partial<Island> }[])
       .filter(row => Date.parse(row.listing.publishedAt || '') >= Date.now() - (lookingForLaunches ? 7 : 30) * DAY)
       .sort((a, b) => (b.listing.concurrent ?? 0) - (a.listing.concurrent ?? 0))
@@ -84,7 +85,11 @@ export async function readLive(mode = 'market', cursor?: string, size = ['releas
     const byCode = new Map(releases.data.map(item => [item.code, item]));
     for (const item of [...knownLaunches, ...leaders]) byCode.set(item.code, { ...byCode.get(item.code), ...item });
     const recent = new Set(releases.data.map(row => row.code));
-    const rows = await batches([...byCode.values()], 12, item => getSample(item, recent.has(item.code) || lookingForLaunches));
+    const knownCodes = new Set([...knownLaunches, ...leaders].map(item => item.code));
+    const rows = await batches([...byCode.values()], 12, item => {
+      const includeHourly = mode === 'rising' && !cursor && feedHasRankedLaunches ? knownCodes.has(item.code) : recent.has(item.code) || lookingForLaunches;
+      return getSample(item, includeHourly);
+    });
     return { rows, genres: allGenres, ecosystem, scanned: releases.data.length, cursor: releases.meta.page.nextCursor || null, at: new Date().toISOString() };
   }) as Promise<{ rows: Sample[]; genres: Genre[]; ecosystem: RawMetrics; scanned: number; cursor: string | null; at: string }>;
 }
