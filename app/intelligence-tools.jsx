@@ -47,7 +47,7 @@ export function Compare({ query, research }) {
       const day = (Date.parse(row.date) - Date.parse(published)) / DAY;
       return day >= 0 && day < limit ? [{ timestamp: new Date(day * DAY).toISOString(), value: row[metric] }] : [];
     }) : []) : pointSeries(game, metric).filter(row => row.timestamp.slice(0, 10) > cutoff);
-    return { name: game.island.title, color: colors[index], values };
+    return { name: game.island.title + ' · ' + game.island.code, color: colors[index], values };
   });
   function submit(event) {
     event.preventDefault();
@@ -186,6 +186,8 @@ export function ThumbnailLibrary({ games, research }) {
   const [message, setMessage] = useState('');
   const saved = research.entries('thumbnail');
   const selectedGame = games.find(game => game.island.code === code);
+  const { data: archived } = useData(CODE.test(code) ? '/api/intelligence/history?code=' + code : null);
+  const imageHistory = archived?.rows?.[0]?.imageHistory || [];
   const stored = research.get('thumbnail', code);
   const edit = note || stored || { tags: [], rating: 0, notes: '', palette: [] };
   const pool = (view === 'rising' ? risingGames(games) : view === 'saved' ? saved.map(item => ({ island: item.body.island || { code: item.item_key, title: item.item_key }, profile: { categories: item.body.categories || [] } })) : order(games, game => game.island.concurrent)).filter(game => !category || game.profile.categories.includes(category));
@@ -206,7 +208,7 @@ export function ThumbnailLibrary({ games, research }) {
         <div className="iq-fields"><label>Rating (1–5) <input type="number" min="0" max="5" value={edit.rating} onChange={event => setNote({ ...edit, rating: +event.target.value })}/></label><label>Visual style tags <input value={edit.tagText ?? edit.tags.join(', ')} onChange={event => setNote({ ...edit, tagText: event.target.value, tags: commas(event.target.value.toLowerCase()) })}/></label><label className="iq-field-wide">Composition, theme and subject notes <textarea maxLength={4000} value={edit.notes} onChange={event => setNote({ ...edit, notes: event.target.value })}/></label></div>
         <div className="iq-controls"><button className="secondary-button">Save reference</button><button type="button" className="secondary-button" onClick={async () => { try { setNote({ ...edit, palette: await extractPalette(selectedGame?.island || stored?.island) }); } catch { setMessage('This artwork could not be analyzed.'); } }}>Analyze colors</button><div className="iq-swatches">{edit.palette.map(color => <span title={color} aria-label={color} key={color} style={{background:color}}/>)}</div><span role="status">{research.error || message}</span></div>
       </form>
-      {!!selectedGame?.imageHistory?.length && <div className="iq-cards">{selectedGame.imageHistory.map(item => <div className="iq-card" key={item.observedAt}><Art item={{...selectedGame.island, image:item.image}} className="iq-cover"/><small>Observed {utc(item.observedAt, true)} UTC</small></div>)}</div>}
+      {!!imageHistory.length && <div className="iq-cards">{imageHistory.map(item => <div className="iq-card" key={item.observedAt}><Art item={{...(selectedGame?.island || stored?.island), code, image:item.image}} className="iq-cover"/><small>Observed {utc(item.observedAt, true)} UTC</small></div>)}</div>}
     </Panel>}
     <Panel title="Repeated styles in your references"><ul className="iq-list">{[...repeated].filter(([,count]) => count > 1).sort((a,b) => b[1]-a[1]).map(([tag,count]) => <li key={tag}>{tag} · {count} saved covers</li>)}</ul>{![...repeated.values()].some(count => count > 1) && <Empty>Tag at least two references with a shared style to identify repetition.</Empty>}</Panel>
   </>;

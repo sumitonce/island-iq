@@ -17,7 +17,7 @@ export function risingGames(games: Game[], age = 7, minimum = 0) {
 
 export function belongs(game: Game, category: Category, related = false) {
   if (!game.profile.categories.includes(category)) return false;
-  if (related || category === 'Tycoon') return true;
+  if (related || category === 'Tycoon' || game.profile.verifiedCategory === category) return true;
   return category === 'Steal' ? game.profile.exactSteal : game.profile.rogueExact;
 }
 

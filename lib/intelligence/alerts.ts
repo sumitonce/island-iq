@@ -1,4 +1,5 @@
 import { Game, hasTerm } from './model';
+import { belongs } from './analysis';
 
 export const TARGETS = ['All islands', 'Island code', 'Creator', 'Keyword', 'Category'] as const;
 export const EVENTS = ['New release CCU', 'Daily peak growth %', 'New observed peak', 'Comeback', 'Category gaining traction'] as const;
@@ -12,7 +13,7 @@ export function alertMatches(games: Game[], rules: { id: string; body: Rule }[])
     const condition = target === 'All islands' || (target === 'Island code' && island.code === value) ||
       (target === 'Creator' && [island.creatorCode, island.creatorName].some(creator => creator?.toLowerCase() === value.toLowerCase())) ||
       (target === 'Keyword' && hasTerm([island.title, island.description, ...(island.tags || [])].join(' '), value)) ||
-      (target === 'Category' && game.profile.categories.some(category => category.toLowerCase() === value.toLowerCase()));
+      (target === 'Category' && game.profile.categories.some(category => category.toLowerCase() === value.toLowerCase() && belongs(game, category)));
     if (!condition) return [];
     const previous = game.daily.filter(row => row.date !== game.latest?.date && row.peakCCU != null).map(row => row.peakCCU!);
     const current = island.concurrent ?? null;

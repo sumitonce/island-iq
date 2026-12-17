@@ -76,6 +76,7 @@ export function classify(island: Island, related = STEAL_KEYWORDS, manual?: { ca
   if (rogueExact || rogueRelated.length) categories.push('Roguelike');
   return {
     categories: manual?.category === 'Unclassified' ? [] : CATEGORIES.includes(manual?.category as Category) ? [manual!.category as Category] : categories,
+    verifiedCategory: CATEGORIES.includes(manual?.category as Category) ? manual?.category as Category : null,
     exactSteal, stealRelated, rogueExact, rogueRelated,
     subtypes: tycoon ? Object.entries(TYCOON_TYPES).filter(([, terms]) => hits(terms).length).map(([name]) => name) : [],
     mechanics: [...new Set([...Object.entries(SIGNALS).filter(([, terms]) => hits(terms).length).map(([label]) => label), ...(manual?.tags || [])])],
