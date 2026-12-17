@@ -1,4 +1,4 @@
-import { cached, genres, islandArt, islandMetrics, metadata, platformMetrics, rankings, releasePage } from '../epic.mjs';
+import { cached, genres, islandArt, islandMetrics, listingFeed, metadata, platformMetrics, rankings, releasePage } from '../epic.mjs';
 import { DAY, Daily, Island, METRICS, Metric, Point, Sample } from './model';
 
 type RawPoint = Point & { d1?: number | null; d7?: number | null };
@@ -66,7 +66,14 @@ export async function readLive(mode = 'market', cursor?: string, size = ['releas
     };
     const lookingForLaunches = mode === 'rising' && !cursor;
     const priorityGenres = mode === 'market' || lookingForLaunches ? allGenres : allGenres.filter(genre => researchGenres[mode]?.includes(genre.slug));
-    const ranked = await topIslands(priorityGenres, lookingForLaunches ? 4 : mode === 'market' ? 2 : 12);
+    const [ranked, mirrored] = await Promise.all([
+      topIslands(priorityGenres, lookingForLaunches ? 4 : mode === 'market' ? 2 : 12),
+      lookingForLaunches || mode === 'releases' && !cursor ? listingFeed() : Promise.resolve([])
+    ]);
+    const knownLaunches = (mirrored as { item: Island; listing: Partial<Island> }[])
+      .filter(row => Date.parse(row.listing.publishedAt || '') >= Date.now() - (lookingForLaunches ? 7 : 30) * DAY)
+      .sort((a, b) => (b.listing.concurrent ?? 0) - (a.listing.concurrent ?? 0))
+      .slice(0, 18).map(row => ({ ...row.item, ...row.listing }));
     const releaseCodes = new Set(releases.data.map(row => row.code));
     const leaders = lookingForLaunches ? (await batches(ranked, 12, async item => {
       if (releaseCodes.has(item.code)) return item;
@@ -75,7 +82,7 @@ export async function readLive(mode = 'market', cursor?: string, size = ['releas
       return published >= Date.now() - 7 * DAY ? { ...item, ...listing } : null;
     })).filter((item): item is Island => item != null) : ranked;
     const byCode = new Map(releases.data.map(item => [item.code, item]));
-    for (const item of leaders) byCode.set(item.code, { ...byCode.get(item.code), ...item });
+    for (const item of [...knownLaunches, ...leaders]) byCode.set(item.code, { ...byCode.get(item.code), ...item });
     const recent = new Set(releases.data.map(row => row.code));
     const rows = await batches([...byCode.values()], 12, item => getSample(item, recent.has(item.code) || lookingForLaunches));
     return { rows, genres: allGenres, ecosystem, scanned: releases.data.length, cursor: releases.meta.page.nextCursor || null, at: new Date().toISOString() };
