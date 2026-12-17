@@ -2,6 +2,7 @@
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.2",
     "@fontsource-variable/space-grotesk": "^5.3.1",
+    "@supabase/supabase-js": "^2.120.1",
     "lucide-react": "^1.91.0",
     "next": "^16.5.1",
     "react": "^19.3.1",
@@ -15,5 +16,10 @@
     "start": "next start",
     "snapshot": "node scripts/snapshot.mjs"
   },
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "typescript": "^7.0.2"
+  }
 }

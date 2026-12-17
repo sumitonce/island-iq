@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Activity, ArrowDownRight, ArrowUpRight, Bookmark, ChevronRight, Image, Info, LoaderCircle } from 'lucide-react';
 import { Movement } from './shell';
+import { useResearch } from './research-store';
 
 const num = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 const short = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 });
@@ -43,6 +44,7 @@ export function useData(url, seed) {
 }
 
 export function useWatchlist() {
+  const research = useResearch();
   const [items, setItems] = useState([]);
   useEffect(() => {
     function refresh() {
@@ -54,12 +56,18 @@ export function useWatchlist() {
     window.addEventListener('iq-watchlist', refresh);
     return () => { window.removeEventListener('storage', refresh); window.removeEventListener('iq-watchlist', refresh); };
   }, []);
+  const accountItems = research.user ? research.entries('watch').filter(row => row.body.target === 'Island code').map(row => row.body.island || { code: row.body.value, title: row.body.title || row.body.value }) : [];
   function toggle(item) {
+    if (research.user) {
+      const matching = research.entries('watch').filter(row => row.body.target === 'Island code' && row.body.value === item.code);
+      if (matching.length) return Promise.all(matching.map(row => research.remove('watch', row.item_key)));
+      return research.put('watch', item.code, { target: 'Island code', value: item.code, title: item.title, island: item });
+    }
     const next = items.some(row => row.code === item.code) ? items.filter(row => row.code !== item.code) : [...items, item];
     localStorage.setItem('island-iq-watchlist', JSON.stringify(next));
     window.dispatchEvent(new Event('iq-watchlist'));
   }
-  return { items, toggle };
+  return { items: research.user ? [...new Map(accountItems.map(item => [item.code, item])).values()] : items, toggle };
 }
 
 export function Art({ item, className = '' }) {
@@ -106,7 +114,7 @@ export function Spark({ points, positive = true }) {
   return <svg viewBox="0 0 78 28" className="spark" aria-hidden="true"><path d={linePath(coords)} fill="none" stroke={positive ? 'var(--lime)' : 'var(--rose)'} strokeWidth="1.7" strokeLinecap="round"/></svg>;
 }
 
-export function Chart({ series, interval = 'day', reverse = false, format = compact, grid = 5, showTime = false }) {
+export function Chart({ series, interval = 'day', reverse = false, format = compact, grid = 5, showTime = false, axisLabel }) {
   const id = useId();
   const [hover, setHover] = useState(null);
   const svg = useRef(null);
@@ -145,7 +153,7 @@ export function Chart({ series, interval = 'day', reverse = false, format = comp
   const tickLabels = new Set();
   const count = Math.min(W < 500 ? 5 : 7, timestamps.length);
   for (let i = 0; i < count; i++) tickLabels.add(Math.round(i * (timestamps.length - 1) / Math.max(1, count - 1)));
-  const timeLabel = value => interval === 'day' ? utc(value) : new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(value));
+  const timeLabel = value => axisLabel ? axisLabel(value) : interval === 'day' ? utc(value) : new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(value));
   function pointer(event) {
     const rect = event.currentTarget.getBoundingClientRect();
     const position = (event.clientX - rect.left) / rect.width * W;
@@ -170,7 +178,7 @@ export function Chart({ series, interval = 'day', reverse = false, format = comp
       })}
       {active != null && <g><line x1={xAt(active)} x2={xAt(active)} y1={top} y2={floor} className="hover-line"/>{plotted.map(line => line.points[active] && <circle key={line.name} cx={xAt(active)} cy={line.points[active].y} r="4" fill={line.color} stroke="var(--panel)" strokeWidth="1.6"/>)}</g>}
     </svg>
-    {active != null && <div className="chart-tooltip" style={{ left: Math.min(77, xAt(active) / W * 100) + '%' }}><strong>{utc(timestamps[active], showTime || interval !== 'day')} UTC</strong>{plotted.map(line => <span key={line.name}><i style={{ background: line.color }}/>{line.name}<b>{line.points[active] ? format(line.points[active].value) : '—'}</b></span>)}</div>}
+    {active != null && <div className="chart-tooltip" style={{ left: Math.min(77, xAt(active) / W * 100) + '%' }}><strong>{axisLabel ? axisLabel(timestamps[active]) : utc(timestamps[active], showTime || interval !== 'day') + ' UTC'}</strong>{plotted.map(line => <span key={line.name}><i style={{ background: line.color }}/>{line.name}<b>{line.points[active] ? format(line.points[active].value) : '—'}</b></span>)}</div>}
   </div>;
 }
 

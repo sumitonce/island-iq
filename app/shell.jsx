@@ -3,10 +3,15 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { Activity, ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, ChartNoAxesCombined, Compass, ExternalLink, LayoutDashboard, Menu, Search, Telescope, X } from 'lucide-react';
+import { Activity, ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, ChartNoAxesCombined, Compass, ExternalLink, LayoutDashboard, Menu, Search, Telescope, X, Boxes, Flame, Gem, Swords } from 'lucide-react';
 
 const nav = [
   ['/', 'Overview', LayoutDashboard],
+  ['/intelligence/market', 'Market intelligence', Boxes],
+  ['/intelligence/rising', 'Rising games', Flame],
+  ['/intelligence/tycoon', 'Tycoon', Boxes],
+  ['/intelligence/steal', 'Steal games', Gem],
+  ['/intelligence/roguelike', 'Roguelike', Swords],
   ['/islands', 'Island explorer', Compass],
   ['/trends', 'Trend radar', ChartNoAxesCombined],
   ['/watchlist', 'Watchlist', Bookmark]
@@ -35,7 +40,7 @@ export function Shell({ children }) {
     const term = query.trim();
     if (!term) return;
     const code = term.match(/(?:^|\/)(\d{4}-\d{4}-\d{4})(?:$|[/?#])/);
-    router.push(code ? '/island/' + code[1] : '/islands?q=' + encodeURIComponent(term));
+    router.push(code ? '/island/' + code[1] : '/intelligence/search?q=' + encodeURIComponent(term));
     input.current?.blur();
     setQuery('');
   }
@@ -59,7 +64,7 @@ export function Shell({ children }) {
     <div className="workspace">
       <header className="topbar">
         <button className="icon-button hamburger" onClick={() => setMenu(!menu)} aria-label="Toggle navigation">{menu ? <X size={21}/> : <Menu size={21}/>}</button>
-        <div className="breadcrumb"><Compass size={16}/><span>Workspace</span><span className="crumb-slash">/</span><strong>{active?.[1] || 'Island analysis'}</strong></div>
+        <div className="breadcrumb"><Compass size={16}/><span>Workspace</span><span className="crumb-slash">/</span><strong>{active?.[1] || (pathname.startsWith('/intelligence/') ? 'Market tools' : 'Island analysis')}</strong></div>
         <form className="search" onSubmit={search}><Search size={16}/><input aria-label="Search islands" ref={input} placeholder="Search islands or enter a code…" value={query} onChange={event => setQuery(event.target.value)} maxLength={180}/><kbd>⌘ K</kbd></form>
         <Link href="/islands" className="top-explore" aria-label="Open Island explorer"><Telescope size={17}/> Explore</Link>
       </header>

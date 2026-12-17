@@ -1,5 +1,7 @@
 'use client';
 
+import { IslandResearch } from './intelligence-tools';
+
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -51,7 +53,7 @@ export function Overview({ initial }) {
   const market = interval === 'day' ? data.metrics : slice.data?.metrics;
   const topMove = data.rising[0];
   return <>
-    <Header marker="FORTNITE CREATIVE" title="Ecosystem overview" description="Track player activity, discover islands and see what’s moving up the ranks."><Status data={data} {...feed}/></Header>
+    <Header marker="FORTNITE CREATIVE" title="Ecosystem overview" description="Track player activity, discover islands and see what’s moving up the ranks."><div className="iq-overview-link"><Status data={data} {...feed}/><More href="/intelligence/market">Market intelligence</More></div></Header>
     <div className="stats-grid">
       <Stat icon={Users} color="green" name="Peak in-client" value={compact(last(clients))} note="Last complete UTC day"><Change current={last(clients)} previous={previous(clients)}/></Stat>
       <Stat icon={Gamepad2} color="purple" name="Peak in-match" value={compact(last(matches))} note="Last complete UTC day"><Change current={last(matches)} previous={previous(matches)}/></Stat>
@@ -149,8 +151,8 @@ export function Directory() {
 export function Watchlist() {
   const watch = useWatchlist();
   return <>
-    <Header marker="TRACKED ISLANDS" title="Watchlist" description="Keep your go-to islands together. Saved islands stay in this browser."/>
-    <section className="panel leaderboard"><PanelTitle title="Saved islands" subtitle={number(watch.items.length) + (watch.items.length === 1 ? ' island' : ' islands')}/>
+    <Header marker="TRACKED ISLANDS" title="Watchlist" description="Keep your go-to islands together and set up market alerts."/>
+    <section className="panel leaderboard"><PanelTitle title="Saved islands" subtitle={number(watch.items.length) + (watch.items.length === 1 ? ' island' : ' islands')}><More href="/intelligence/alerts">Watch targets and alerts</More></PanelTitle>
       {watch.items.length ? <Table rows={watch.items} mode="catalog" watch={watch}/> : <div className="empty"><Bookmark size={26}/><strong>Your watchlist is empty</strong><More href="/islands">Find an island to save</More></div>}
     </section>
   </>;
@@ -220,8 +222,9 @@ export function Island({ code }) {
       <div className="island-heading"><div className="eyebrow"><i/> ISLAND ANALYSIS</div><h1>{island.title}</h1>
         <div className="island-meta"><a href={'https://www.fortnite.com/@' + encodeURIComponent(island.creatorCode)} target="_blank" rel="noreferrer">@{island.creatorCode}</a><span>·</span><button className="copy-code" onClick={async () => { try { await navigator.clipboard.writeText(island.displayName || island.code); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { setCopied(false); } }}><Copy size={14}/>{copied ? 'Copied' : island.displayName || island.code}</button>{island.createdIn && <span className="tag">{island.createdIn}</span>}</div>
         {island.description && !island.description.startsWith("Come play in Fortnite.") && <p className="island-description">{island.description}</p>}
+        <div className="iq-secondary">Original release {island.publishedAt ? new Date(island.publishedAt).toISOString().slice(0,10) : 'N/A'} · Latest update {island.updatedAt ? new Date(island.updatedAt).toISOString().slice(0,10) : 'N/A'} · Latest CCU {island.concurrent == null ? 'N/A' : number(island.concurrent)}</div>
         <div className="tag-row">{[...new Set([island.category, ...(island.tags || [])].filter(Boolean))].map(tag => <span key={tag} className="tag">{tag}</span>)}</div>
-        <div className="hero-actions"><Save item={island} watch={watch} labelled/><a className="secondary-button" href={official} target="_blank" rel="noreferrer">View on Fortnite <ExternalLink size={14}/></a></div>
+        <div className="hero-actions"><Save item={island} watch={watch} labelled/><a className="secondary-button" href={official} target="_blank" rel="noreferrer">View on Fortnite <ExternalLink size={14}/></a>{CODE.test(island.code) && <a className="secondary-button" href={'https://fortnite.gg/island?code=' + island.code} target="_blank" rel="noreferrer">Fortnite.GG <ExternalLink size={14}/></a>}</div>
       </div>
       <div className="score" title="Genre success score is 100 × (total ranked islands − island rank) ÷ (total ranked islands − 1). Rounded to two decimal places.">
         <Crosshair size={18}/><small>Genre success score</small><strong>{shown.score ?? "—"}<span> / 100</span></strong><span>{shown.genre?.genre || 'No rank reported'}</span>
@@ -257,5 +260,6 @@ export function Island({ code }) {
       <PanelTitle title={'Compare with ' + shown.genre.genre} subtitle="Last complete UTC day · leading islands in the same genre"><More href={'/islands?genre=' + shown.genre.genreSlug}>Genre leaderboard</More></PanelTitle>
       <Table rows={[{ ...island, genre: shown.genre.genre, players: active, peak: last(daily?.peakCCU), series: dailyPlayers }, ...shown.peers]} watch={watch} showGenre={false}/>
     </section>}
+    {CODE.test(island.code) && <IslandResearch island={island}/>}
   </>;
 }

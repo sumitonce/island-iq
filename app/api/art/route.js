@@ -6,7 +6,7 @@ export async function GET(request) {
   const { searchParams } = request.nextUrl;
   const candidate = searchParams.get('image');
   const art = candidate && publicArt.test(candidate) ? { image: candidate } : await islandArt(searchParams.get('code') || '', searchParams.get('creator') || '');
-  if (art) {
+  if (art?.image) {
     try {
       const upstream = await fetch(art.image, { redirect: 'error', signal: AbortSignal.timeout(6500) });
       const type = upstream.headers.get('content-type');

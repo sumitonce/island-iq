@@ -1,6 +1,7 @@
 import '@fontsource-variable/inter';
 import '@fontsource-variable/space-grotesk';
 import './style.css';
+import { ResearchProvider } from './research-store';
 import { Shell } from './shell';
 
 export const metadata = {
@@ -9,5 +10,5 @@ export const metadata = {
 };
 
 export default function Layout({ children }) {
-  return <html lang="en"><body><Shell>{children}</Shell></body></html>;
+  return <html lang="en"><body><ResearchProvider><Shell>{children}</Shell></ResearchProvider></body></html>;
 }
